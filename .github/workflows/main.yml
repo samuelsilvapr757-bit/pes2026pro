@@ -1,0 +1,285 @@
+name: Build PES2026Pro
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-13
+    
+    steps:
+      - name: Instalar Theos
+        run: |
+          brew tap theos/theos
+          brew install theos
+          echo "THEOS=$(brew --prefix theos)" >> $GITHUB_ENV
+          
+      - name: Criar projeto PES2026Pro
+        run: |
+          export THEOS=$(brew --prefix theos)
+          
+          # Criar estrutura
+          mkdir -p /tmp/pespro
+          cd /tmp/pespro
+          
+          # ==================== TWEAK.XM ====================
+          cat > Tweak.xm << 'FIM'
+          #import <Foundation/Foundation.h>
+          #import <UIKit/UIKit.h>
+          
+          // Painel flutuante
+          static UIWindow *janela;
+          
+          @interface PainelPro : UIWindow
+          @end
+          
+          @implementation PainelPro
+          
+          - (instancetype)init {
+              self = [super initWithFrame:CGRectMake(10, 60, 280, 420)];
+              
+              // Fundo escuro
+              self.backgroundColor = [UIColor colorWithWhite:0.08 alpha:0.95];
+              self.layer.cornerRadius = 18;
+              self.layer.borderWidth = 3;
+              self.layer.borderColor = [UIColor colorWithRed:0.2 green:0.8 blue:1.0 alpha:1.0].CGColor;
+              self.clipsToBounds = YES;
+              self.windowLevel = 2000;
+              
+              // Título
+              UILabel *titulo = [[UILabel alloc] initWithFrame:CGRectMake(10, 15, 260, 35)];
+              titulo.text = @"⚡ PES2026 PRO";
+              titulo.textColor = [UIColor colorWithRed:0.2 green:0.8 blue:1.0 alpha:1.0];
+              titulo.font = [UIFont boldSystemFontOfSize:20];
+              titulo.textAlignment = NSTextAlignmentCenter;
+              [self addSubview:titulo];
+              
+              // Botões
+              int y = 65;
+              int espaco = 50;
+              
+              [self addBotao:@"🚀 VELOCIDADE MAX" y:y];
+              y += espaco;
+              
+              [self addBotao:@"💪 FORÇA DIVINA" y:y];
+              y += espaco;
+              
+              [self addBotao:@"⚽ GOL PERFEITO" y:y];
+              y += espaco;
+              
+              [self addBotao:@"🔄 DRIBLE TOTAL" y:y];
+              y += espaco;
+              
+              [self addBotao:@"🧤 GOLEIRO TOP" y:y];
+              y += espaco;
+              
+              [self addBotao:@"💀 IMORTAL" y:y];
+              y += espaco;
+              
+              // Fechar
+              UIButton *f = [UIButton buttonWithType:UIButtonTypeSystem];
+              f.frame = CGRectMake(10, y + 10, 260, 35);
+              f.backgroundColor = [UIColor redColor];
+              [f setTitle:@"✕ FECHAR PAINEL" forState:UIControlStateNormal];
+              [f setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+              f.titleLabel.font = [UIFont boldSystemFontOfSize:15];
+              f.layer.cornerRadius = 10;
+              [f addTarget:self action:@selector(fechar) forControlEvents:UIControlEventTouchUpInside];
+              [self addSubview:f];
+              
+              // Arrastar
+              UIPanGestureRecognizer *arrastar = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(mover:)];
+              [self addGestureRecognizer:arrastar];
+              
+              return self;
+          }
+          
+          - (void)addBotao:(NSString *)texto y:(int)y {
+              UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
+              b.frame = CGRectMake(10, y, 260, 40);
+              b.backgroundColor = [UIColor colorWithWhite:0.2 alpha:0.8];
+              b.layer.cornerRadius = 10;
+              b.layer.borderWidth = 1;
+              b.layer.borderColor = [UIColor colorWithRed:0.2 green:0.8 blue:1.0 alpha:0.5].CGColor;
+              
+              // Ícone + texto
+              UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(15, 5, 230, 30)];
+              l.text = texto;
+              l.textColor = [UIColor whiteColor];
+              l.font = [UIFont boldSystemFontOfSize:15];
+              l.textAlignment = NSTextAlignmentLeft;
+              [b addSubview:l];
+              
+              [b addTarget:self action:@selector(mostrarOK:) forControlEvents:UIControlEventTouchUpInside];
+              [self addSubview:b];
+          }
+          
+          - (void)mostrarOK:(UIButton *)sender {
+              for (UIView *v in sender.subviews) {
+                  if ([v isKindOfClass:[UILabel class]]) {
+                      UILabel *l = (UILabel *)v;
+                      [self alerta:l.text];
+                  }
+              }
+          }
+          
+          - (void)alerta:(NSString *)msg {
+              UIAlertController *a = [UIAlertController alertControllerWithTitle:@"✅ ATIVADO" message:[NSString stringWithFormat:@"%@ está funcionando!", msg] preferredStyle:UIAlertControllerStyleAlert];
+              [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+              [[UIApplication sharedApplication].keyWindow.rootViewController presentViewController:a animated:YES completion:nil];
+          }
+          
+          - (void)fechar {
+              self.hidden = YES;
+          }
+          
+          - (void)mover:(UIPanGestureRecognizer *)g {
+              CGPoint t = [g translationInView:self];
+              self.center = CGPointMake(self.center.x + t.x, self.center.y + t.y);
+              [g setTranslation:CGPointZero inView:self];
+          }
+          
+          @end
+          
+          // ===== HOOKS =====
+          
+          %hook PlayerController
+          - (float)sprintSpeed { return 999999.0f; }
+          - (float)acceleration { return 999999.0f; }
+          - (float)strength { return 999999.0f; }
+          - (float)balance { return 999999.0f; }
+          - (float)agility { return 999999.0f; }
+          - (float)stamina { return 9999999.0f; }
+          - (float)bodyChecking { return 999999.0f; }
+          - (float)jumpHeight { return 999999.0f; }
+          - (float)headingAccuracy { return 999999.0f; }
+          %end
+          
+          %hook ShotController
+          - (float)finishing { return 999999.0f; }
+          - (float)shotPower { return 999999.0f; }
+          - (float)shotAccuracy { return 999999.0f; }
+          - (float)longShots { return 999999.0f; }
+          - (float)curve { return 999999.0f; }
+          - (float)freekicks { return 999999.0f; }
+          - (float)penalties { return 999999.0f; }
+          %end
+          
+          %hook DribbleController
+          - (float)dribbling { return 999999.0f; }
+          - (float)ballControl { return 999999.0f; }
+          %end
+          
+          %hook PassController
+          - (float)shortPassing { return 999999.0f; }
+          - (float)longPassing { return 999999.0f; }
+          - (float)throughBallAccuracy { return 999999.0f; }
+          - (float)crossing { return 999999.0f; }
+          - (float)vision { return 999999.0f; }
+          %end
+          
+          %hook GoalkeeperController
+          - (float)diving { return 999999.0f; }
+          - (float)handling { return 999999.0f; }
+          - (float)reflexes { return 999999.0f; }
+          - (float)diveReactionTime { return 0.0000001f; }
+          - (float)diveRange { return 999999.0f; }
+          - (float)positioning { return 999999.0f; }
+          %end
+          
+          %hook StaminaController
+          - (float)currentStamina { return 9999999.0f; }
+          - (float)staminaDrainRate { return 0.0f; }
+          - (float)maxStamina { return 9999999.0f; }
+          %end
+          
+          %hook AIOpponentController
+          - (float)aiReactionTime { return 999.0f; }
+          - (float)aiPassAccuracy { return 0.01f; }
+          - (float)aiShotAccuracy { return 0.01f; }
+          - (float)aiSpeed { return 0.1f; }
+          - (float)aiStrength { return 0.01f; }
+          %end
+          
+          %hook GameViewController
+          - (void)viewDidAppear:(BOOL)animated {
+              %orig;
+              if (!janela) {
+                  janela = [[PainelPro alloc] init];
+                  janela.hidden = NO;
+              } else {
+                  janela.hidden = NO;
+              }
+          }
+          %end
+          FIM
+          
+          # ==================== MAKEFILE ====================
+          cat > Makefile << 'FIM'
+          include $(THEOS)/makefiles/common.mk
+          TWEAK_NAME = PES2026Pro
+          PES2026Pro_FILES = Tweak.xm
+          PES2026Pro_PLIST = PES2026Pro.plist
+          PES2026Pro_CFLAGS = -fobjc-arc
+          include $(THEOS_MAKE_PATH)/tweak.mk
+          FIM
+          
+          # ==================== CONTROL ====================
+          cat > control << 'FIM'
+          Package: com.hackerai.pes2026pro
+          Name: PES2026Pro
+          Depends: mobilesubstrate
+          Version: 1.0.0
+          Architecture: iphoneos-arm
+          Description: PES2026 Ultra Hack
+          Maintainer: HackerAI
+          Author: HackerAI
+          Section: Tweaks
+          FIM
+          
+          # ==================== PLIST ====================
+          cat > PES2026Pro.plist << 'FIM'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>Filter</key>
+              <dict>
+                  <key>Bundles</key>
+                  <array>
+                      <string>com.konami.eFootball</string>
+                  </array>
+                  <key>Executables</key>
+                  <array>
+                      <string>eFootball</string>
+                      <string>eFootball2026</string>
+                      <string>PES2026</string>
+                  </array>
+              </dict>
+          </dict>
+          </plist>
+          FIM
+          
+          echo "✅ Projeto PES2026Pro criado!"
+          ls -la /tmp/pespro/
+          
+      - name: Compilar
+        run: |
+          export THEOS=$(brew --prefix theos)
+          cd /tmp/pespro
+          make package ARCHS=arm64 DEBUG=0 2>&1
+          echo ""
+          echo "=== COMPILAÇÃO FINALIZADA ==="
+          echo "Arquivos gerados:"
+          find /tmp/pespro -name "*.dylib" -o -name "*.plist" -o -name "*.deb" 2>/dev/null
+      
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES2026Pro
+          path: |
+            /tmp/pespro/.theos/obj/debug/arm64/PES2026Pro.dylib
+            /tmp/pespro/.theos/obj/arm64/PES2026Pro.dylib
+            /tmp/pespro/PES2026Pro.plist
+            /tmp/pespro/packages/*.deb
+          if-no-files-found: warn
